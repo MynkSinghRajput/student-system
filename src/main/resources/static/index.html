@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Student System</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f4f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #333;
+        }
+
+        .container {
+            background: white;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 500px;
+            /* Made slightly wider */
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #666;
+            font-weight: 500;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+
+        #main-btn {
+            width: 100%;
+            padding: 12px;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 10px;
+        }
+
+        #main-btn:hover {
+            background-color: #218838;
+        }
+
+        #cancel-btn {
+            width: 100%;
+            padding: 10px;
+            background-color: #6c757d;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-top: 10px;
+            display: none;
+        }
+
+        #student-list {
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .student-card {
+            background: white;
+            border-left: 5px solid #007bff;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+
+        .student-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .student-id {
+            color: #999;
+            font-size: 0.8em;
+        }
+
+        .student-dept {
+            background: #e3f2fd;
+            color: #0d47a1;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+
+        .student-details {
+            font-size: 0.9em;
+            color: #555;
+            line-height: 1.6;
+        }
+
+        .action-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 5px;
+            margin-top: 10px;
+            border-top: 1px solid #eee;
+            padding-top: 10px;
+        }
+
+        .btn-edit {
+            background-color: #ffc107;
+            color: black;
+            border: none;
+            padding: 5px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .btn-delete {
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            padding: 5px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Student Manager</h1>
+
+    <div class="container">
+        <input type="hidden" id="student-id">
+
+        <div class="form-group">
+            <label for="name">Student Name</label>
+            <input type="text" id="name" placeholder="Ex: Rahul Sharma">
+        </div>
+
+        <div class="form-group">
+            <label for="department">Department</label>
+            <input type="text" id="department" placeholder="Ex: Computer Science">
+        </div>
+
+        <div class="form-group">
+            <label for="enrollment">Enrollment Number</label>
+            <input type="text" id="enrollment" placeholder="Ex: CS-2024-001">
+        </div>
+
+        <div class="form-group">
+            <label for="contact">Contact Number</label>
+            <input type="text" id="contact" placeholder="Ex: 9876543210">
+        </div>
+
+        <div class="form-group">
+            <label for="address">Address</label>
+            <input type="text" id="address" placeholder="Ex: Indore, MP">
+        </div>
+
+        <button id="main-btn" onclick="saveStudent()">Add Student</button>
+        <button id="cancel-btn" onclick="resetForm()">Cancel Edit</button>
+    </div>
+
+    <div id="student-list"></div>
+
+    <script>
+        const apiUrl = "http://localhost:8080/student";
+
+        function loadStudents() {
+            fetch(apiUrl + "/getAll")
+                .then(response => response.json())
+                .then(data => {
+                    const listContainer = document.getElementById('student-list');
+                    listContainer.innerHTML = "";
+
+                    data.forEach(student => {
+                        const card = document.createElement('div');
+                        card.className = 'student-card';
+
+                        // We construct the card with all new details
+                        card.innerHTML = `
+                            <div class="student-header">
+                                <span class="student-id">ID: ${student.id}</span>
+                                <span class="student-dept">${student.department || 'General'}</span>
+                            </div>
+                            
+                            <div style="font-size: 1.2em; font-weight: bold; margin-bottom: 5px;">${student.name}</div>
+                            
+                            <div class="student-details">
+                                <strong>Enrollment:</strong> ${student.enrollmentNumber || 'N/A'} <br>
+                                <strong>Contact:</strong> ${student.contactNumber || 'N/A'} <br>
+                                <strong>Address:</strong> ${student.address}
+                            </div>
+
+                            <div class="action-buttons">
+                                <button class="btn-edit" onclick="editStudent(
+                                    ${student.id}, 
+                                    '${student.name}', 
+                                    '${student.address}',
+                                    '${student.department}',
+                                    '${student.contactNumber}',
+                                    '${student.enrollmentNumber}'
+                                )">Edit</button>
+                                <button class="btn-delete" onclick="deleteStudent(${student.id})">Delete</button>
+                            </div>
+                        `;
+                        listContainer.appendChild(card);
+                    });
+                })
+                .catch(error => console.error('Error:', error));
+        }
+
+        // Updated Edit Function to accept all arguments
+        function editStudent(id, name, address, department, contact, enrollment) {
+            document.getElementById('student-id').value = id;
+            document.getElementById('name').value = name;
+            document.getElementById('address').value = address;
+
+            // Populate new fields
+            // check for 'undefined' or 'null' strings from database
+            document.getElementById('department').value = (department === 'undefined' || !department) ? '' : department;
+            document.getElementById('contact').value = (contact === 'undefined' || !contact) ? '' : contact;
+            document.getElementById('enrollment').value = (enrollment === 'undefined' || !enrollment) ? '' : enrollment;
+
+            const mainBtn = document.getElementById('main-btn');
+            mainBtn.innerText = "Update Student";
+            mainBtn.style.backgroundColor = "#ffc107";
+            mainBtn.style.color = "black";
+            document.getElementById('cancel-btn').style.display = "block";
+
+            // Scroll to top to see form
+            window.scrollTo(0, 0);
+        }
+
+        function saveStudent() {
+            const id = document.getElementById('student-id').value;
+            const name = document.getElementById('name').value;
+            const address = document.getElementById('address').value;
+            // Get new values
+            const department = document.getElementById('department').value;
+            const contact = document.getElementById('contact').value;
+            const enrollment = document.getElementById('enrollment').value;
+
+            if (name === "") {
+                alert("Name is required!");
+                return;
+            }
+
+            // Create JSON object with all fields
+            const studentData = {
+                name: name,
+                address: address,
+                department: department,
+                contactNumber: contact,
+                enrollmentNumber: enrollment
+            };
+
+            let requestUrl = apiUrl + "/add";
+            let requestMethod = "POST";
+
+            if (id) {
+                studentData.id = id;
+                requestUrl = apiUrl + "/update";
+                requestMethod = "PUT";
+            }
+
+            fetch(requestUrl, {
+                method: requestMethod,
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(studentData)
+            })
+                .then(response => {
+                    if (response.ok) {
+                        resetForm();
+                        loadStudents();
+                    } else {
+                        alert("Error saving student");
+                    }
+                });
+        }
+
+        function deleteStudent(id) {
+            if (!confirm("Delete this student?")) return;
+            fetch(apiUrl + "/delete/" + id, { method: "DELETE" })
+                .then(response => { if (response.ok) loadStudents(); });
+        }
+
+        function resetForm() {
+            document.getElementById('student-id').value = "";
+            document.getElementById('name').value = "";
+            document.getElementById('address').value = "";
+            // Clear new fields
+            document.getElementById('department').value = "";
+            document.getElementById('contact').value = "";
+            document.getElementById('enrollment').value = "";
+
+            const mainBtn = document.getElementById('main-btn');
+            mainBtn.innerText = "Add Student";
+            mainBtn.style.backgroundColor = "#28a745";
+            mainBtn.style.color = "white";
+            document.getElementById('cancel-btn').style.display = "none";
+        }
+
+        window.onload = loadStudents;
+
+    </script>
+</body>
+
+</html>
